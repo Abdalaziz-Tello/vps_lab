@@ -4,16 +4,45 @@ A practice Ubuntu 24.04 server that runs entirely in the browser. It ships as on
 
 A visitor gets a terminal and a guide panel. They can run real-looking Linux commands (`apt`, `adduser`, `ssh-keygen`, `ufw`, `systemctl`, `nginx`, `curl`, `nano`, `vim`, and many more), break things and fix them, and follow a guided course that sets up and secures a fresh server. The panel explains what each step does and why. Learning cards explain behaviour that surprises beginners. The interface and the guide are available in English and Arabic (the terminal output is always English, like a real server).
 
-## Embed it
+## Install
 
-Build it (see below), then copy `dist/vps-lab.js` next to your page:
+### From npm
+
+```sh
+npm install vps-lab
+```
+
+Import it once anywhere in your app (Vite, webpack, Astro, Next.js and other bundlers all handle this), then use the tag in your HTML or templates:
+
+```js
+import 'vps-lab';
+```
+
+```html
+<vps-lab lang="en"></vps-lab>
+```
+
+Importing it registers the `<vps-lab>` element; there is nothing else to call. It needs a browser, so in server-rendered frameworks import it on the client only (for example in a `useEffect`, an Astro `<script>`, or a dynamic `import('vps-lab')`).
+
+### From a CDN, with no build step
+
+```html
+<script type="module" src="https://unpkg.com/vps-lab@0.1.0"></script>
+<vps-lab lang="en"></vps-lab>
+```
+
+`https://cdn.jsdelivr.net/npm/vps-lab@0.1.0` works the same way. Keep the version in the URL so an update never changes your page without you knowing.
+
+### Self-hosted
+
+Copy `dist/vps-lab.js` from the installed package (`node_modules/vps-lab/dist/`), or build it from source (see below), put it next to your page and load it:
 
 ```html
 <script type="module" src="vps-lab.js"></script>
 <vps-lab lang="en"></vps-lab>
 ```
 
-`dist/index.html` is a working demo page. Use `npm run preview` to open it.
+`dist/index.html` is a working demo page. After building, use `npm run preview` to open it.
 
 ### Attributes
 
@@ -50,7 +79,7 @@ vps-lab { --accent: #e5484d; --surface: #101010; }
 | `--second`    | Success and "done" colour |
 | `--sans`, `--mono` | Font stacks for the panel (`--mono` is used by its code and command text; the terminal font is `MONO_FONT` in `src/lab/main.ts`) |
 
-## Build and test
+## Build from source
 
 ```sh
 npm install
