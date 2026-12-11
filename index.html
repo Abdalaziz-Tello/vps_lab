@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vps-lab demo</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { font-family: Georgia, serif; max-width: 1200px; margin: 0 auto; padding: 24px; }
+    section { margin: 0 0 48px; }
+    vps-lab { margin-top: 12px; }
+  </style>
+  <script>
+    // ?hostile adds page CSS that tries to restyle the lab (the smoke test checks that it changes nothing inside:
+    // everything the lab draws is in its shadow root, sized in px).
+    if (new URLSearchParams(location.search).has('hostile')) {
+      const style = document.createElement('style');
+      style.id = 'hostile';
+      style.textContent = 'html { font-size: 10px } button { background: red; padding: 30px }';
+      document.head.append(style);
+    }
+  </script>
+  <script type="module" src="/src/element.ts"></script>
+</head>
+<body>
+  <h1>vps-lab</h1>
+  <p>A browser-only Ubuntu server to practise on. Nothing is sent anywhere; each lab is saved in this browser.</p>
+
+  <section>
+    <h2>English (switchable)</h2>
+    <p><button type="button" id="toggle-lang">Switch to Arabic</button></p>
+    <vps-lab id="lab-1" lang="en"></vps-lab>
+  </section>
+
+  <section>
+    <h2 lang="ar" dir="rtl">بالعربية (مختبر منفصل)</h2>
+    <vps-lab id="lab-2" lang="ar" storage-key="vps-lab-ar"></vps-lab>
+  </section>
+
+  <script>
+    const lab = document.getElementById('lab-1');
+    const btn = document.getElementById('toggle-lang');
+    btn.addEventListener('click', () => {
+      const ar = lab.getAttribute('lang') !== 'ar';
+      lab.setAttribute('lang', ar ? 'ar' : 'en');
+      btn.textContent = ar ? 'Switch to English' : 'Switch to Arabic';
+    });
+  </script>
+</body>
+</html>

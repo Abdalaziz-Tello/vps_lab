@@ -1,0 +1,52 @@
+{
+  "name": "vps-lab",
+  "version": "0.1.0",
+  "description": "A <vps-lab> web component: a browser-only Ubuntu server simulator to practise on. Nothing leaves the page.",
+  "author": "Abdalaziz Tello",
+  "keywords": [
+    "vps",
+    "linux",
+    "ubuntu",
+    "terminal",
+    "simulator",
+    "web-component",
+    "education"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Abdalaziz-Tello/vps_lab.git"
+  },
+  "homepage": "https://github.com/Abdalaziz-Tello/vps_lab#readme",
+  "bugs": {
+    "url": "https://github.com/Abdalaziz-Tello/vps_lab/issues"
+  },
+  "type": "module",
+  "main": "dist/vps-lab.js",
+  "module": "dist/vps-lab.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node test/smoke/smoke.mjs"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "puppeteer-core": "^26.1.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

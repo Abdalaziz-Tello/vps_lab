@@ -1,0 +1,385 @@
+/* VPS lab: terminal + guide panel, inside the <vps-lab> element's shadow root. Everything the lab draws lives in that
+   root, so the host page's CSS cannot reach it, and it cannot reach the page. Sizes are in px (never rem: a page's
+   `html { font-size }` must not change the lab). */
+
+/* ---- The element: theme variables (dark by default, light by preference or data-theme="light") ---- */
+:host {
+  --bg: #0b0f17;
+  --surface: #121826;
+  --line: #232b3b;
+  --text: #edf0f6;
+  --text-2: #c7cdd9;
+  --muted: #98a2b5;
+  --accent: #6d8bff;
+  --on-accent: #0b0f17;
+  --second: #5ec98a;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Arabic', Tahoma, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+:host([data-theme='light']) {
+  --bg: #f0f2f5;
+  --surface: #ffffff;
+  --line: #dfe3ea;
+  --text: #0b1220;
+  --text-2: #2a3140;
+  --muted: #5b6475;
+  --accent: #2f55f5;
+  --on-accent: #ffffff;
+  --second: #1b7a3a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :host(:not([data-theme='dark'])) {
+    --bg: #f0f2f5;
+    --surface: #ffffff;
+    --line: #dfe3ea;
+    --text: #0b1220;
+    --text-2: #2a3140;
+    --muted: #5b6475;
+    --accent: #2f55f5;
+    --on-accent: #ffffff;
+    --second: #1b7a3a;
+    color-scheme: light;
+  }
+}
+/* The page's inherited styles (font, colour, direction, line height...) stop here. !important: inside a shadow root it
+   wins over the page's own rules for the element, even `* { all: revert }` or `vps-lab { display: inline }`. Margins,
+   width and borders stay the page's to set; the height comes from the `height` attribute (--vps-lab-height). */
+:host {
+  display: block !important;
+  position: relative !important;
+  box-sizing: border-box !important;
+  height: var(--vps-lab-height, 600px) !important;
+  font-family: var(--sans) !important;
+  font-size: 15px !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  line-height: 1.6 !important;
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+  text-transform: none !important;
+  text-indent: 0 !important;
+  text-align: start !important;
+  white-space: normal !important;
+  color: var(--text) !important;
+  visibility: visible !important;
+  cursor: auto !important;
+  direction: ltr !important;
+  -webkit-text-size-adjust: 100%;
+}
+:host([hidden]) { display: none !important; }
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ---- Layout: toolbar, banners, then terminal + panel filling the element's height ---- */
+.lab-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  container-type: inline-size;
+}
+
+/* Terminal on the left, panel on the right, in both languages (the split is always LTR). */
+.lab-split {
+  display: flex;
+  flex-direction: row;
+  direction: ltr;
+  align-items: stretch;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+.lab-split .lab-term-wrap { flex: 1 1 65%; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.lab-split #lab-panel { flex: 0 0 35%; min-width: 300px; max-width: 460px; }
+
+.lab-panel {
+  position: relative;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.6;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.lab-panel[dir='rtl'] { text-align: right; line-height: 1.8; }
+.lab-panel[dir='ltr'] { text-align: left; }
+.lab-panel-body { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.lab-content { padding: 16px; overflow-y: auto; flex: 1; min-height: 0; }
+.lab-title { font-size: 17px; font-weight: 600; margin-bottom: 10px; }
+.lab-sheet-toggle { display: none; }
+.lab-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lab-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.lab-bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.lab-bar-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.4s var(--ease); }
+.lab-count { font-family: var(--mono); font-size: 12px; color: var(--muted); margin: 4px 0 12px; }
+
+.lab-banner {
+  border: 2px solid #d9534f;
+  background: color-mix(in srgb, #d9534f 14%, var(--surface));
+  color: var(--text);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+
+.lab-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.lab-step { padding: 8px 10px; border-radius: 6px; border: 1px solid transparent; }
+.lab-step-head { display: flex; align-items: baseline; gap: 8px; }
+.lab-icon { flex: none; width: 1.3em; text-align: center; font-family: var(--mono); }
+.lab-step.done .lab-icon { color: var(--second); }
+.lab-step.done .lab-step-title { color: var(--muted); }
+.lab-step.todo { color: var(--muted); }
+.lab-step.current { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.lab-step.current .lab-step-title { font-weight: 600; }
+.lab-step.current .lab-icon { color: var(--accent); }
+.lab-step.warn { border-color: #d98a2b; }
+.lab-step.warn .lab-icon { color: #d98a2b; }
+.lab-step-body, .lab-reason, .lab-warn { margin-top: 6px; color: var(--text-2); }
+.lab-reason { color: var(--text); }
+.lab-warn { color: var(--text); font-weight: 500; }
+.lab-hints-title { margin-top: 10px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.lab-copy-hint { margin-top: 4px; font-size: 12px; color: var(--muted); }
+
+/* What this step does / why we need it: in full for open steps, behind a <details> for the others. */
+.lab-ww { margin: 8px 0 0; font-size: 14px; color: var(--text-2); }
+.lab-ww dt { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--text); }
+.lab-ww dd { margin: 2px 0 0; }
+.lab-ww-more { margin-top: 4px; font-size: 13px; }
+.lab-ww-more > summary { cursor: pointer; width: fit-content; color: var(--muted); }
+.lab-ww-more > summary:hover { color: var(--text); }
+.lab-ww-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.lab-ww-more[open] > .lab-ww { margin-top: 2px; }
+
+.lab-hint-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lab-hint { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.lab-hint .lab-chip { max-width: 100%; }
+.lab-hint-note { font-size: 13px; color: var(--text-2); padding-inline-start: 2px; }
+
+.lab-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.lab-chip {
+  font: inherit;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 8px;
+  cursor: pointer;
+  text-align: left;
+}
+.lab-chip code { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.lab-chip:hover { border-color: var(--accent); }
+.lab-chip.copied { border-color: var(--second); background: color-mix(in srgb, var(--second) 14%, var(--bg)); }
+.lab-panel code { font-family: var(--mono); font-size: 0.9em; direction: ltr; unicode-bidi: isolate; }
+
+.lab-happened { margin-top: 12px; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); border-inline-start: 4px solid var(--accent); background: var(--bg); }
+.lab-happened h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.lab-done { margin-top: 12px; font-weight: 600; color: var(--second); }
+/* End of the guide (every Stage 1 step done): what was achieved, and that the server stays open. */
+.lab-end {
+  margin-top: 12px; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--second); background: color-mix(in srgb, var(--second) 8%, var(--surface));
+}
+.lab-end .lab-done { margin: 0 0 4px; font-size: 15px; }
+.lab-end p { color: var(--text-2); }
+.lab-where { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.lab-where code { color: var(--text); }
+.lab-console-note { margin-top: 10px; font-size: 14px; color: var(--text-2); }
+
+.lab-buttons { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.lab-btn {
+  font: inherit;
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.lab-btn:hover { border-color: var(--accent); }
+.lab-btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.lab-panel button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Reset confirmation dialog. */
+.lab-overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+.lab-overlay[hidden] { display: none; }
+.lab-dialog { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 16px; max-width: 360px; }
+.lab-dialog h3 { font-size: 16px; margin-bottom: 8px; }
+.lab-dialog p { color: var(--text-2); }
+.lab-dialog-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+/* The toolbar's Reset dialog covers the whole lab. */
+.lab-app > .lab-overlay { z-index: 40; border-radius: 8px; }
+
+@media (prefers-reduced-motion: reduce) { .lab-bar-fill { transition: none; } }
+
+/* A narrow lab (by its own width, not the window's): the panel becomes a bottom sheet with a toggle that shows the
+   progress. */
+@container (max-width: 760px) {
+  .lab-split { flex-direction: column; padding-bottom: 52px; } /* room for the collapsed bottom sheet */
+  .lab-split .lab-term-wrap { flex: 1; min-height: 0; width: 100%; }
+  .lab-split #lab-panel { flex: none; min-width: 0; max-width: none; }
+  .lab-panel {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    max-height: 75%;
+    border-radius: 12px 12px 0 0;
+    border-bottom: 0;
+  }
+  .lab-sheet-toggle {
+    display: block;
+    width: 100%;
+    font: inherit;
+    font-weight: 600;
+    background: var(--surface);
+    color: var(--text);
+    border: 0;
+    padding: 12px 16px;
+    cursor: pointer;
+    text-align: start;
+  }
+  .lab-panel-body { display: none; }
+  .lab-panel.open .lab-panel-body { display: flex; }
+  .lab-panel.open .lab-sheet-toggle { border-bottom: 1px solid var(--line); }
+}
+
+/* ---- Toolbar, banners, terminal, disconnect overlay ---- */
+.lab-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; min-height: 28px; }
+.lab-actions { display: flex; align-items: center; gap: 8px; }
+/* The toolbar sits on the page's own background: give its buttons the lab's surface so they read in both themes. */
+.lab-toolbar .lab-btn.ghost { background: var(--surface); }
+
+#lab-terminal {
+  flex: 1; min-height: 0; padding: 8px 4px 8px 10px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--lab-term-bg, #1e1e1e); text-align: left; overflow: hidden;
+}
+#lab-terminal .xterm-viewport { overflow-y: auto; overscroll-behavior: contain; }
+#lab-terminal:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.lab-overlay {
+  position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 20px; text-align: center; border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent); color: var(--text); font-family: var(--sans);
+}
+.lab-overlay[hidden] { display: none; }
+.lab-overlay p { margin: 0; max-width: 420px; }
+.lab-overlay .lab-sub { color: var(--muted); font-size: 14px; }
+.lab-btn {
+  font: inherit; font-weight: 500; background: var(--accent); color: var(--on-accent); border: 0; border-radius: 8px;
+  padding: 10px 20px; cursor: pointer;
+}
+.lab-btn[disabled] { opacity: 0.55; cursor: default; }
+.lab-btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); padding: 4px 10px; font-size: 14px; }
+
+#lab-banners { display: flex; flex-direction: column; gap: 8px; }
+#lab-banners:empty { display: none; }
+.lab-notice {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 15px; line-height: 1.6;
+}
+.lab-notice.alert { border-color: #d98a2b; background: color-mix(in srgb, #d98a2b 12%, var(--surface)); }
+.lab-notice .lab-btn { flex: none; }
+.lab-loading { color: var(--muted); margin: 24px 0; }
+[hidden] { display: none !important; }
+
+/* "Lab limits" popup: over the whole lab, above the bottom sheet. */
+.lab-modal {
+  position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(0, 0, 0, 0.55); font-family: var(--sans); border-radius: 8px;
+}
+.lab-modal[hidden] { display: none; }
+.lab-modal-box {
+  display: flex; flex-direction: column; width: min(600px, 100%); max-height: 100%; background: var(--surface);
+  color: var(--text); border: 1px solid var(--line); border-radius: 10px; font-size: 15px; line-height: 1.6;
+}
+.lab-modal[dir='rtl'] .lab-modal-box { line-height: 1.8; text-align: right; }
+.lab-modal[dir='ltr'] .lab-modal-box { text-align: left; }
+.lab-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.lab-modal-head h2 { font-size: 18px; font-weight: 600; margin: 0; }
+.lab-modal-x { font: inherit; font-size: 22px; line-height: 1; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 2px 8px; border-radius: 6px; }
+.lab-modal-x:hover { color: var(--text); }
+.lab-modal-scroll { overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.lab-modal-intro {
+  margin: 0; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); border-inline-start: 4px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface)); font-weight: 500;
+}
+.lab-modal-lead { margin: 0; color: var(--text-2); }
+.lab-modal h3 { font-size: 15px; font-weight: 600; margin: 4px 0 0; }
+.lab-limits, .lab-simulated { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lab-limits { list-style: none; }
+.lab-simulated { padding-inline-start: 1.2em; color: var(--text-2); gap: 4px; }
+.lab-limit { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.lab-limit.hit { border-color: var(--accent); }
+.lab-limit p { margin: 0; color: var(--text-2); }
+.lab-limit .lab-limit-head { color: var(--text); }
+.lab-limit-value { color: var(--accent); font-weight: 500; }
+.lab-limit-label { font-weight: 600; color: var(--text); }
+.lab-modal .lab-dialog-row { padding: 12px 16px; margin: 0; border-top: 1px solid var(--line); justify-content: flex-end; }
+.lab-modal button:focus-visible, .lab-modal-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Learning cards: a non-modal toast (never takes focus) in the lab's bottom inline-end corner, above the bottom sheet
+   and below the popups; the library reuses the .lab-modal popup. */
+.lab-card {
+  position: absolute; z-index: 50; inset-block-end: 16px; inset-inline-end: 16px; width: min(380px, calc(100% - 32px));
+  max-height: min(60%, 460px); display: flex; flex-direction: column; background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-inline-start: 4px solid var(--accent); border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); font-family: var(--sans); font-size: 14px; line-height: 1.6;
+}
+.lab-card[hidden] { display: none; }
+.lab-card[dir='rtl'] { line-height: 1.8; text-align: right; }
+.lab-card-head {
+  padding: 10px 8px 0 14px; display: flex; align-items: flex-start; gap: 8px; cursor: grab; touch-action: none; user-select: none;
+}
+.lab-card[dir='rtl'] .lab-card-head { padding: 10px 14px 0 8px; }
+.lab-card-titles { flex: 1; min-width: 0; }
+.lab-card-grip {
+  flex: none; background: none; border: 1px solid transparent; border-radius: 6px; color: var(--muted); cursor: grab;
+  font-size: 16px; line-height: 1; padding: 4px 6px; touch-action: none;
+}
+.lab-card-grip:hover { color: var(--text); border-color: var(--line); }
+.lab-card.dragging, .lab-card.dragging .lab-card-head, .lab-card.dragging .lab-card-grip { cursor: grabbing; }
+.lab-card.dragging { box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4); }
+/* Moved by the student: left/top come from the script, so drop the default corner. */
+.lab-card.placed { inset: auto; }
+.lab-card-kicker { font-size: 12px; color: var(--accent); font-weight: 600; }
+.lab-card-head h2 { font-size: 16px; font-weight: 600; margin: 2px 0 0; }
+.lab-card-body { overflow-y: auto; padding: 6px 14px; min-height: 0; }
+.lab-card-body p, .lab-card-item p { margin: 0 0 6px; color: var(--text-2); }
+.lab-card-row { display: flex; gap: 8px; justify-content: flex-end; padding: 8px 14px 12px; }
+.lab-card-try { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lab-card-try-label { font-weight: 600; color: var(--text); }
+.lab-card button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lab-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lab-card-item { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.lab-card-item h3 { margin: 0 0 4px; }
+/* One line (setCompact): title + Read + Got it (Read opens the whole card). */
+.lab-card-read { display: none; }
+.lab-card.compact { flex-direction: row; align-items: center; width: min(460px, calc(100% - 32px)); }
+.lab-card.compact .lab-card-head { flex: 1; min-width: 0; padding-block: 6px; }
+.lab-card.compact .lab-card-kicker { display: none; }
+.lab-card.compact .lab-card-head h2 { font-size: 14px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lab-card.compact .lab-card-body, .lab-card.compact .lab-card-row .lab-btn.ghost:not(.lab-card-read) { display: none; }
+.lab-card.compact .lab-card-read { display: inline-block; }
+.lab-card.compact .lab-card-row { padding: 6px 10px; flex: none; }
+.lab-card-new {
+  margin-inline-start: 8px; font-size: 11px; font-weight: 500; padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+}
+@container (max-width: 760px) {
+  .lab-card { inset-block-end: 60px; inset-inline-end: 8px; width: calc(100% - 16px); max-height: 50%; }
+  .lab-card.compact { width: calc(100% - 16px); }
+}
